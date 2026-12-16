@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Đàn Bầu - WebAR</title>
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      touch-action: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .a-enter-vr,
+    .a-enter-vr-button,
+    .a-enter-ar,
+    .a-enter-ar-button,
+    .a-orientation-message {
+      display: none !important;
+    }
+
+    /* Khung góc định vị tinh tế khi đang tìm ảnh mốc */
+    #scan-reticle {
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.3s ease;
+    }
+
+    #scan-reticle.hidden {
+      opacity: 0;
+    }
+
+    .reticle-box {
+      position: relative;
+      width: min(68vw, 300px);
+      height: min(68vw, 300px);
+      border-radius: 22px;
+      box-shadow: inset 0 0 0 1px rgba(245, 235, 224, 0.16);
+    }
+
+    .reticle-corner {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      border-color: rgba(231, 214, 192, 0.85);
+      border-style: solid;
+      border-width: 0;
+    }
+
+    .reticle-corner.tl { top: 0; left: 0; border-top-width: 3px; border-left-width: 3px; border-top-left-radius: 14px; }
+    .reticle-corner.tr { top: 0; right: 0; border-top-width: 3px; border-right-width: 3px; border-top-right-radius: 14px; }
+    .reticle-corner.bl { bottom: 0; left: 0; border-bottom-width: 3px; border-left-width: 3px; border-bottom-left-radius: 14px; }
+    .reticle-corner.br { bottom: 0; right: 0; border-bottom-width: 3px; border-right-width: 3px; border-bottom-right-radius: 14px; }
+
+    #status-badge {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(24, 18, 14, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(214, 188, 155, 0.35);
+      color: #f5ebe0;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 7px 15px;
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+      white-space: nowrap;
+      max-width: calc(100vw - 24px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #status-badge::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #d6bc9b;
+      box-shadow: 0 0 8px rgba(214, 188, 155, 0.75);
+      flex-shrink: 0;
+    }
+
+    /* Tên nhạc cụ */
+    #instrument-header {
+      position: fixed;
+      top: 54px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 24;
+      pointer-events: none;
+      text-align: center;
+      background: linear-gradient(180deg, rgba(34, 24, 17, 0.82), rgba(20, 14, 10, 0.88));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(214, 188, 155, 0.38);
+      border-radius: 16px;
+      padding: 8px 18px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
+      max-width: calc(100vw - 28px);
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    #instrument-header.active {
+      border-color: rgba(245, 222, 190, 0.72);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48), 0 0 0 3px rgba(214, 188, 155, 0.16);
+    }
+
+    .instrument-name {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #fff8f0;
+      line-height: 1.2;
+    }
+
+    #hotspot-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .hotspot-btn {
+      position: absolute;
+      width: 36px;
+      height: 36px;
+      margin-left: -18px;
+      margin-top: -18px;
+      border-radius: 50%;
+      border: 2px solid rgba(250, 245, 240, 0.92);
+      background: linear-gradient(145deg, #7c4a2d, #4a2b18);
+      color: #faf5f0;
+      font-size: 13px;
+      font-weight: 700;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), 0 0 0 3px rgba(214, 188, 155, 0.2);
+      pointer-events: auto;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .hotspot-btn.active {
+      background: linear-gradient(145deg, #f5ebe0, #d6bc9b);
+      color: #29180e;
+      border-color: #ffffff;
+      transform: scale(1.16);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5), 0 0 0 5px rgba(245, 235, 224, 0.28);
+    }
+
+    #detail-card {
+      position: fixed;
+      left: 14px;
+      right: 14px;
+      bottom: 18px;
+      z-index: 30;
+      display: none;
+      background: linear-gradient(180deg, rgba(30, 23, 18, 0.95), rgba(18, 14, 11, 0.97));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(214, 188, 155, 0.4);
+      border-top: 3px solid #c8a27a;
+      color: #f5f5f4;
+      padding: 16px 44px 16px 18px;
+      border-radius: 18px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+      animation: cardRise 0.22s ease-out;
+    }
+
+    @keyframes cardRise {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    #detail-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: #e6ccb2;
+      margin-bottom: 6px;
+    }
+
+    #detail-desc {
+      font-size: 13.8px;
+      line-height: 1.55;
+      color: #e7e5e4;
+    }
+
+    #detail-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f5ebe0;
+      font-size: 15px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="status-badge">Đang tìm ảnh mốc...</div>
+
+  <header id="instrument-header" aria-label="Tên nhạc cụ">
+    <div class="instrument-name">Đàn Bầu</div>
+  </header>
+
+  <div id="scan-reticle" aria-hidden="true">
+    <div class="reticle-box">
+      <span class="reticle-corner tl"></span>
+      <span class="reticle-corner tr"></span>
+      <span class="reticle-corner bl"></span>
+      <span class="reticle-corner br"></span>
+    </div>
+  </div>
+
+  <div id="hotspot-layer">
+    <button id="hs-btn-1" class="hotspot-btn" data-slot="1">1</button>
+    <button id="hs-btn-2" class="hotspot-btn" data-slot="2">2</button>
+    <button id="hs-btn-3" class="hotspot-btn" data-slot="3">3</button>
+  </div>
+
+  <div id="detail-card">
+    <button id="detail-close" aria-label="Đóng">✕</button>
+    <div id="detail-title"></div>
+    <div id="detail-desc"></div>
+  </div>
+
+  <a-scene
+    mindar-image="imageTargetSrc: ./targets.mind; autoStart: true; uiScanning: no; uiLoading: no; uiError: yes; filterMinCF: 0.0001; filterBeta: 0.001; missTolerance: 15; warmupTolerance: 6;"
+    color-space="sRGB"
+    renderer="colorManagement: true; toneMappingExposure: 1.0"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false">
+
+    <a-light type="ambient" intensity="1.45" color="#fff8f0"></a-light>
+    <a-light type="directional" position="1.2 2.4 2.2" intensity="1.4" color="#fffaf5"></a-light>
+    <a-light type="directional" position="-1.5 -1.2 1.8" intensity="0.65" color="#f5ebe0"></a-light>
+
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+    <a-entity id="marker-target" mindar-image-target="targetIndex: 0">
+      <!-- Lớp búng ra từ mặt hình ảnh mốc -->
+      <a-entity id="emerge-rig" position="0 0 0.005" scale="0.01 0.01 0.01" visible="false">
+        <!-- Lớp xoay 360 độ & zoom theo người dùng -->
+        <a-entity id="spin-rig" rotation="0 0 0" scale="1 1 1">
+          <a-gltf-model
+            id="drum-3d"
+            position="0 0 0"
+            rotation="0 0 0"
+            scale="0.012 0.012 0.012">
+
+            <a-entity id="pt-1" position="-107.8699020887992 78.81217504142927 27.161365529510263"></a-entity>
+            <a-entity id="pt-2" position="-110.60091417194639 20.666316853652013 33.2981109992115"></a-entity>
+            <a-entity id="pt-3" position="33.24924793946877 9.357298461204891 30.73529810983517"></a-entity>
+
+          </a-gltf-model>
+        </a-entity>
+      </a-entity>
+    </a-entity>
+  </a-scene>
+
+  <script>
+    // Dán link hoặc đường dẫn file .glb của Đàn Bầu vào đây (nếu dùng link Hugging Face thì dùng /resolve/main/...)
+    const GLB_URL = './danbau.glb';
+
+    const HOTSPOT_INFO = {
+      1: {
+        title: 'Cần đàn (vòi đàn)',
+        desc: 'Thanh uốn cong mềm mại gắn ở đầu đàn, giúp người chơi điều chỉnh độ căng chùng để tạo nên những luyến láy đặc trưng.'
+      },
+      2: {
+        title: 'Bầu đàn',
+        desc: 'Chi tiết trang trí và hỗ trợ cộng hưởng gắn xuyên qua cần đàn, xưa làm từ quả bầu khô, nay thường tiện bằng gỗ.'
+      },
+      3: {
+        title: 'Hộp đàn (thân đàn)',
+        desc: 'Khung gỗ dài đóng vai trò cộng hưởng và khuếch đại âm thanh, thường được chạm khắc hoặc khảm hoa văn tinh xảo.'
+      }
+    };
+
+    const sceneEl = document.querySelector('a-scene');
+    const targetEl = document.querySelector('#marker-target');
+    const emergeRig = document.querySelector('#emerge-rig');
+    const spinRig = document.querySelector('#spin-rig');
+    const modelEl = document.querySelector('#drum-3d');
+    const statusBadge = document.querySelector('#status-badge');
+    const instrumentHeader = document.querySelector('#instrument-header');
+    const scanReticle = document.querySelector('#scan-reticle');
+    const detailCard = document.querySelector('#detail-card');
+    const detailTitle = document.querySelector('#detail-title');
+    const detailDesc = document.querySelector('#detail-desc');
+    const detailClose = document.querySelector('#detail-close');
+
+    const slots = [1, 2, 3].map((slot) => ({
+      slot,
+      ptEl: document.querySelector(`#pt-${slot}`),
+      btnEl: document.querySelector(`#hs-btn-${slot}`)
+    }));
+
+    let markerVisible = false;
+    let modelLoaded = false;
+
+    // Hiệu ứng búng ra từ mặt hình ảnh mốc
+    let emergeProgress = 0;
+    let isEmerging = false;
+    const BASE_EMERGE_SCALE = 1.25;
+    const TARGET_Z = 0.02;
+
+    // Hướng mặc định ban đầu: quay về hướng người xem
+    const INITIAL_ROT_X = 0;
+    const INITIAL_ROT_Y = 0;
+    const initialQuat = new THREE.Quaternion().setFromEuler(
+      new THREE.Euler(
+        THREE.MathUtils.degToRad(INITIAL_ROT_X),
+        THREE.MathUtils.degToRad(INITIAL_ROT_Y),
+        0,
+        'YXZ'
+      )
+    );
+
+    // Xoay tự do 360 độ bằng quaternion (không khóa trục)
+    let isDragging = false;
+    let hasUserInteracted = false;
+    let lastX = 0;
+    let lastY = 0;
+    const targetQuat = new THREE.Quaternion().copy(initialQuat);
+    const currentQuat = new THREE.Quaternion().copy(initialQuat);
+    const rotAxisY = new THREE.Vector3(0, 1, 0);
+    const rotAxisX = new THREE.Vector3(1, 0, 0);
+    const qYaw = new THREE.Quaternion();
+    const qPitch = new THREE.Quaternion();
+
+    // Zoom 2 ngón tay (pinch)
+    let isPinching = false;
+    let initialPinchDist = 0;
+    let targetZoom = 1.0;
+    let currentZoom = 1.0;
+    const MIN_ZOOM = 0.6;
+    const MAX_ZOOM = 2.2;
+
+    // Làm mượt pose lên chính emergeRig (không ghi đè targetObj)
+    const smoothPos = new THREE.Vector3();
+    const smoothQuat = new THREE.Quaternion();
+    const invTargetQuat = new THREE.Quaternion();
+    const localDesiredPos = new THREE.Vector3();
+    let hasSmoothedPose = false;
+    const worldPos = new THREE.Vector3();
+
+    function easeOutBack(t) {
+      const c1 = 1.45;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    }
+
+    function refineWoodMaterials(meshRoot) {
+      if (!meshRoot) return;
+      meshRoot.traverse((node) => {
+        if (node.isMesh && node.material) {
+          const mats = Array.isArray(node.material) ? node.material : [node.material];
+          mats.forEach((mat) => {
+            if ('envMapIntensity' in mat) {
+              mat.envMapIntensity = 1.0;
+            }
+            if (mat.emissive) {
+              mat.emissive.set('#000000');
+              mat.emissiveIntensity = 0;
+            }
+            mat.needsUpdate = true;
+          });
+        }
+      });
+    }
+
+    function refreshStatus() {
+      if (!markerVisible) {
+        statusBadge.textContent = 'Đang tìm ảnh mốc...';
+        scanReticle.classList.remove('hidden');
+        instrumentHeader.classList.remove('active');
+      } else {
+        scanReticle.classList.add('hidden');
+        instrumentHeader.classList.add('active');
+        if (!modelLoaded) {
+          statusBadge.textContent = 'Đã nhận nền — đang tải 3D...';
+        } else {
+          statusBadge.textContent = 'Kéo 1 ngón xoay 360° • Chụm 2 ngón zoom';
+        }
+      }
+    }
+
+    function applyGlbSource(url) {
+      modelLoaded = false;
+      if (!url) {
+        statusBadge.textContent = 'Chưa cấu hình link file .glb';
+        return;
+      }
+      modelEl.setAttribute('gltf-model', url);
+    }
+
+    function resetPoseAndEmerge() {
+      emergeProgress = 0;
+      isEmerging = false;
+      hasSmoothedPose = false;
+      hasUserInteracted = false;
+
+      targetQuat.copy(initialQuat);
+      currentQuat.copy(initialQuat);
+
+      targetZoom = 1.0;
+      currentZoom = 1.0;
+
+      emergeRig.setAttribute('visible', 'false');
+      emergeRig.object3D.position.set(0, 0, 0.005);
+      emergeRig.object3D.quaternion.identity();
+      emergeRig.object3D.scale.set(0.01, 0.01, 0.01);
+      spinRig.object3D.quaternion.copy(initialQuat);
+      spinRig.object3D.scale.set(1, 1, 1);
+    }
+
+    modelEl.addEventListener('model-loaded', (e) => {
+      modelLoaded = true;
+      refineWoodMaterials(e.detail && e.detail.model ? e.detail.model : modelEl.getObject3D('mesh'));
+      refreshStatus();
+    });
+
+    modelEl.addEventListener('model-error', () => {
+      modelLoaded = false;
+      statusBadge.textContent = 'Lỗi tải file .glb của Đàn Bầu';
+    });
+
+    sceneEl.addEventListener('arError', () => {
+      statusBadge.textContent = 'Lỗi khởi tạo AR / kiểm tra targets.mind';
+    });
+
+    targetEl.addEventListener('targetFound', () => {
+      resetPoseAndEmerge();
+      markerVisible = true;
+      emergeRig.setAttribute('visible', 'true');
+      isEmerging = true;
+      refreshStatus();
+    });
+
+    targetEl.addEventListener('targetLost', () => {
+      markerVisible = false;
+      isDragging = false;
+      isPinching = false;
+      resetPoseAndEmerge();
+      refreshStatus();
+      slots.forEach(({ btnEl }) => {
+        btnEl.style.display = 'none';
+      });
+    });
+
+    function getTouchDistance(touches) {
+      const dx = touches[0].clientX - touches[1].clientX;
+      const dy = touches[0].clientY - touches[1].clientY;
+      return Math.hypot(dx, dy);
+    }
+
+    function applyDragQuaternion(dx, dy) {
+      const yawAngle = dx * 0.014;
+      const pitchAngle = dy * 0.014;
+
+      qYaw.setFromAxisAngle(rotAxisY, yawAngle);
+      qPitch.setFromAxisAngle(rotAxisX, pitchAngle);
+
+      targetQuat.premultiply(qYaw);
+      targetQuat.multiply(qPitch);
+      targetQuat.normalize();
+    }
+
+    function onTouchStart(e) {
+      if (!markerVisible) return;
+      if (e.target.closest('.hotspot-btn') || e.target.closest('#detail-card')) return;
+
+      if (e.touches.length === 2) {
+        isPinching = true;
+        isDragging = false;
+        hasUserInteracted = true;
+        initialPinchDist = getTouchDistance(e.touches);
+      } else if (e.touches.length === 1 && !isPinching) {
+        isDragging = true;
+        hasUserInteracted = true;
+        lastX = e.touches[0].clientX;
+        lastY = e.touches[0].clientY;
+      }
+    }
+
+    function onTouchMove(e) {
+      if (!markerVisible) return;
+
+      if (isPinching && e.touches.length === 2) {
+        const dist = getTouchDistance(e.touches);
+        if (initialPinchDist > 0) {
+          const factor = dist / initialPinchDist;
+          targetZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, targetZoom * factor));
+          initialPinchDist = dist;
+        }
+      } else if (isDragging && e.touches.length === 1) {
+        const x = e.touches[0].clientX;
+        const y = e.touches[0].clientY;
+        const dx = x - lastX;
+        const dy = y - lastY;
+        lastX = x;
+        lastY = y;
+        applyDragQuaternion(dx, dy);
+      }
+    }
+
+    function onTouchEnd(e) {
+      if (e.touches.length < 2) {
+        isPinching = false;
+      }
+      if (e.touches.length === 0) {
+        isDragging = false;
+      } else if (e.touches.length === 1) {
+        isDragging = true;
+        lastX = e.touches[0].clientX;
+        lastY = e.touches[0].clientY;
+      }
+    }
+
+    document.addEventListener('touchstart', onTouchStart, { passive: true, capture: true });
+    document.addEventListener('touchmove', onTouchMove, { passive: true, capture: true });
+    document.addEventListener('touchend', onTouchEnd, { passive: true, capture: true });
+
+    document.addEventListener('mousedown', (e) => {
+      if (!markerVisible || e.button !== 0) return;
+      if (e.target.closest('.hotspot-btn') || e.target.closest('#detail-card')) return;
+      isDragging = true;
+      hasUserInteracted = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    }, true);
+
+    document.addEventListener('mousemove', (e) => {
+      if (!isDragging || !markerVisible) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      applyDragQuaternion(dx, dy);
+    }, true);
+
+    document.addEventListener('mouseup', () => {
+      isDragging = false;
+    }, true);
+
+    document.addEventListener('wheel', (e) => {
+      if (!markerVisible) return;
+      hasUserInteracted = true;
+      const delta = e.deltaY > 0 ? -0.1 : 0.1;
+      targetZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, targetZoom + delta));
+    }, { passive: true, capture: true });
+
+    document.querySelectorAll('.hotspot-btn').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const slot = btn.dataset.slot;
+        const info = HOTSPOT_INFO[slot];
+        document.querySelectorAll('.hotspot-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        detailTitle.textContent = info.title;
+        detailDesc.textContent = info.desc;
+        detailCard.style.display = 'block';
+      });
+    });
+
+    detailClose.addEventListener('click', (e) => {
+      e.stopPropagation();
+      detailCard.style.display = 'none';
+      document.querySelectorAll('.hotspot-btn').forEach((b) => b.classList.remove('active'));
+    });
+
+    applyGlbSource(GLB_URL);
+
+    let lastTime = performance.now();
+
+    function updateLoop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (markerVisible) {
+        const targetObj = targetEl.object3D;
+        const emergeObj = emergeRig.object3D;
+
+        let zPos = TARGET_Z;
+        let sVal = BASE_EMERGE_SCALE;
+
+        if (isEmerging) {
+          emergeProgress = Math.min(1, emergeProgress + dt * 1.45);
+          const eased = easeOutBack(emergeProgress);
+          zPos = 0.005 + Math.max(0, eased) * (TARGET_Z - 0.005);
+          sVal = 0.01 + Math.max(0, eased) * (BASE_EMERGE_SCALE - 0.01);
+          if (emergeProgress >= 1) {
+            isEmerging = false;
+          }
+        }
+
+        if (targetObj && emergeObj) {
+          localDesiredPos.set(0, 0, zPos);
+
+          if (!hasSmoothedPose) {
+            smoothPos.copy(targetObj.position);
+            smoothQuat.copy(targetObj.quaternion);
+            hasSmoothedPose = true;
+          } else {
+            const posAlpha = 1 - Math.exp(-7.5 * dt);
+            const rotAlpha = 1 - Math.exp(-6.5 * dt);
+            smoothPos.lerp(targetObj.position, posAlpha);
+            smoothQuat.slerp(targetObj.quaternion, rotAlpha);
+          }
+
+          invTargetQuat.copy(targetObj.quaternion).invert();
+          emergeObj.quaternion.copy(invTargetQuat).multiply(smoothQuat);
+          emergeObj.position.copy(smoothPos).sub(targetObj.position).applyQuaternion(invTargetQuat).add(localDesiredPos);
+          emergeObj.scale.set(sVal, sVal, sVal);
+        }
+
+        if (!hasUserInteracted) {
+          currentQuat.copy(initialQuat);
+          currentZoom = 1.0;
+        } else {
+          const rotLerp = 1 - Math.exp(-22 * dt);
+          currentQuat.slerp(targetQuat, rotLerp);
+          currentZoom += (targetZoom - currentZoom) * rotLerp;
+        }
+
+        spinRig.object3D.quaternion.copy(currentQuat);
+        spinRig.object3D.scale.set(currentZoom, currentZoom, currentZoom);
+      }
+
+      const cam = sceneEl && sceneEl.camera;
+      if (markerVisible && cam) {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+
+        slots.forEach(({ ptEl, btnEl }) => {
+          if (!ptEl || !ptEl.object3D) return;
+          ptEl.object3D.getWorldPosition(worldPos);
+          worldPos.project(cam);
+
+          const behindCamera = worldPos.z > 1;
+          const x = (worldPos.x * 0.5 + 0.5) * w;
+          const y = (-worldPos.y * 0.5 + 0.5) * h;
+
+          if (!behindCamera && x >= 0 && x <= w && y >= 0 && y <= h) {
+            btnEl.style.display = 'flex';
+            btnEl.style.left = `${x}px`;
+            btnEl.style.top = `${y}px`;
+          } else {
+            btnEl.style.display = 'none';
+          }
+        });
+      }
+
+      requestAnimationFrame(updateLoop);
+    }
+
+    requestAnimationFrame(updateLoop);
+  </script>
+</body>
+</html>
