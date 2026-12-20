@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Đàn Bầu - WebAR</title>
+  <title>Đàn Tranh - WebAR</title>
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
   <style>
@@ -140,19 +140,19 @@
       filter: brightness(0.95);
     }
 
-    /* Nút mở lại hướng dẫn nhỏ gọn ở góc phải trên */
+    /* Nút mở lại hướng dẫn nhỏ gọn */
     #help-btn {
       position: fixed;
       top: 14px;
       right: 14px;
-      z-index: 26;
-      width: 32px;
-      height: 32px;
+      z-index: 27;
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
-      background: rgba(24, 18, 14, 0.78);
+      background: rgba(24, 18, 14, 0.82);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(214, 188, 155, 0.4);
+      border: 1px solid rgba(214, 188, 155, 0.45);
       color: #f5ebe0;
       font-size: 14px;
       font-weight: 700;
@@ -161,6 +161,79 @@
       justify-content: center;
       cursor: pointer;
       box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Nút bật/tắt & phát lại âm thanh đàn tranh */
+    #audio-toggle-btn {
+      position: fixed;
+      left: 14px;
+      bottom: 18px;
+      z-index: 27;
+      display: none;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: rgba(24, 18, 14, 0.86);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(214, 188, 155, 0.48);
+      color: #f5ebe0;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+    }
+
+    #audio-toggle-btn.playing {
+      border-color: #fbbf24;
+      color: #fde68a;
+    }
+
+    /* Tên nhạc cụ 1 dòng trang trí phía trên */
+    #instrument-banner {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 26;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 8px 22px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(38, 25, 16, 0.9), rgba(20, 14, 10, 0.92));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(214, 188, 155, 0.52);
+      box-shadow:
+        0 8px 24px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(250, 245, 240, 0.22);
+      pointer-events: none;
+      white-space: nowrap;
+      max-width: calc(100vw - 108px);
+    }
+
+    #instrument-banner .title-text {
+      font-size: clamp(14px, 3.8vw, 17px);
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #faf5f0 0%, #e6ccb2 55%, #b08968 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 1px 12px rgba(214, 188, 155, 0.22);
+    }
+
+    #instrument-banner .ornament {
+      width: 7px;
+      height: 7px;
+      transform: rotate(45deg);
+      background: linear-gradient(135deg, #f5ebe0, #b08968);
+      box-shadow: 0 0 8px rgba(214, 188, 155, 0.75);
+      flex-shrink: 0;
     }
 
     /* Khung góc định vị tinh tế khi đang tìm ảnh mốc */
@@ -203,7 +276,7 @@
 
     #status-badge {
       position: fixed;
-      top: 14px;
+      top: 58px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 25;
@@ -217,57 +290,24 @@
       color: #f5ebe0;
       font-size: 12.5px;
       font-weight: 500;
-      padding: 7px 15px;
+      padding: 6px 15px;
       border-radius: 999px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
       pointer-events: none;
       white-space: nowrap;
-      max-width: calc(100vw - 96px);
+      max-width: calc(100vw - 24px);
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
     #status-badge::before {
       content: "";
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: #d6bc9b;
       box-shadow: 0 0 8px rgba(214, 188, 155, 0.75);
       flex-shrink: 0;
-    }
-
-    /* Tên nhạc cụ */
-    #instrument-header {
-      position: fixed;
-      top: 54px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 24;
-      pointer-events: none;
-      text-align: center;
-      background: linear-gradient(180deg, rgba(34, 24, 17, 0.82), rgba(20, 14, 10, 0.88));
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(214, 188, 155, 0.38);
-      border-radius: 16px;
-      padding: 8px 18px;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
-      max-width: calc(100vw - 28px);
-      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
-    }
-
-    #instrument-header.active {
-      border-color: rgba(245, 222, 190, 0.72);
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48), 0 0 0 3px rgba(214, 188, 155, 0.16);
-    }
-
-    .instrument-name {
-      font-size: 18px;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      color: #fff8f0;
-      line-height: 1.2;
     }
 
     #hotspot-layer {
@@ -310,7 +350,7 @@
       position: fixed;
       left: 14px;
       right: 14px;
-      bottom: 18px;
+      bottom: 66px;
       z-index: 30;
       display: none;
       background: linear-gradient(180deg, rgba(30, 23, 18, 0.95), rgba(18, 14, 11, 0.97));
@@ -378,19 +418,19 @@
       <ol class="guide-list">
         <li class="guide-item">
           <span class="guide-num">1</span>
-          <span>Lật thẻ bài sang mặt có hình ảnh các nhạc cụ.</span>
+          <span>Lật thẻ bài về mặt có dòng chữ BÁCH ÂM.</span>
         </li>
         <li class="guide-item">
           <span class="guide-num">2</span>
-          <span>Đưa thẻ bài vào trước camera để hệ thống nhận diện hình ảnh.</span>
+          <span>Đưa mặt thẻ có chữ BÁCH ÂM hướng về phía camera.</span>
         </li>
         <li class="guide-item">
           <span class="guide-num">3</span>
-          <span>Giữ thẻ ổn định và chờ mô hình nhạc cụ AR xuất hiện.</span>
+          <span>Giữ thẻ cố định trong khung hình, chờ hệ thống nhận diện.</span>
         </li>
         <li class="guide-item">
           <span class="guide-num">4</span>
-          <span>Khám phá và trải nghiệm!</span>
+          <span>Khi thẻ được nhận diện thành công, mô hình nhạc cụ 3D sẽ xuất hiện. Chạm vào dây đàn tranh để nghe âm thanh và khám phá cấu tạo.</span>
         </li>
       </ol>
       <button id="guide-start-btn" type="button">Bắt đầu trải nghiệm</button>
@@ -398,12 +438,15 @@
   </div>
 
   <button id="help-btn" type="button" aria-label="Xem hướng dẫn">?</button>
+  <button id="audio-toggle-btn" type="button" aria-label="Phát hoặc dừng âm thanh đàn tranh">♪ Nghe dây đàn</button>
+
+  <div id="instrument-banner" aria-label="Nhạc cụ: Đàn tranh">
+    <span class="ornament" aria-hidden="true"></span>
+    <span class="title-text">ĐÀN TRANH</span>
+    <span class="ornament" aria-hidden="true"></span>
+  </div>
 
   <div id="status-badge">Đang tìm ảnh mốc...</div>
-
-  <header id="instrument-header" aria-label="Tên nhạc cụ">
-    <div class="instrument-name">Đàn Bầu</div>
-  </header>
 
   <div id="scan-reticle" aria-hidden="true">
     <div class="reticle-box">
@@ -418,6 +461,7 @@
     <button id="hs-btn-1" class="hotspot-btn" data-slot="1">1</button>
     <button id="hs-btn-2" class="hotspot-btn" data-slot="2">2</button>
     <button id="hs-btn-3" class="hotspot-btn" data-slot="3">3</button>
+    <button id="hs-btn-4" class="hotspot-btn" data-slot="4">4</button>
   </div>
 
   <div id="detail-card">
@@ -440,19 +484,19 @@
     <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
     <a-entity id="marker-target" mindar-image-target="targetIndex: 0">
-      <!-- Lớp búng ra từ mặt hình ảnh mốc -->
-      <a-entity id="emerge-rig" position="0 0 0.005" scale="0.01 0.01 0.01" visible="false">
-        <!-- Lớp xoay 360 độ & zoom theo người dùng -->
+      <a-entity id="emerge-rig" position="0 0 0.01" scale="0.01 0.01 0.01" visible="false">
         <a-entity id="spin-rig" rotation="0 0 0" scale="1 1 1">
           <a-gltf-model
             id="drum-3d"
+            src="./dantranh.glb"
             position="0 0 0"
             rotation="0 0 0"
-            scale="0.012 0.012 0.012">
+            scale="0.004 0.004 0.004">
 
-            <a-entity id="pt-1" position="-107.8699020887992 78.81217504142927 27.161365529510263"></a-entity>
-            <a-entity id="pt-2" position="-110.60091417194639 20.666316853652013 33.2981109992115"></a-entity>
-            <a-entity id="pt-3" position="33.24924793946877 9.357298461204891 30.73529810983517"></a-entity>
+            <a-entity id="pt-1" position="48.37596940361431 17.697664533312626 -31.47251770343377"></a-entity>
+            <a-entity id="pt-2" position="-27.156376328432536 16.881840895891564 -32.19691064057123"></a-entity>
+            <a-entity id="pt-3" position="93.50713660347353 14.174273510196397 -16.613576785058008"></a-entity>
+            <a-entity id="pt-4" position="-83.28187234078084 15.41704376288478 10.262337448835531"></a-entity>
 
           </a-gltf-model>
         </a-entity>
@@ -461,21 +505,24 @@
   </a-scene>
 
   <script>
-    // Dán link hoặc đường dẫn file .glb của Đàn Bầu vào đây (nếu dùng link Hugging Face thì dùng /resolve/main/...)
-    const GLB_URL = './danbau.glb';
+    const SOUND_URL = './tranh.mp3';
 
     const HOTSPOT_INFO = {
       1: {
-        title: 'Cần đàn (vòi đàn)',
-        desc: 'Thanh uốn cong mềm mại gắn ở đầu đàn, giúp người chơi điều chỉnh độ căng chùng để tạo nên những luyến láy đặc trưng.'
+        title: 'Trục đàn (chốt đàn)',
+        desc: 'Gắn ở đầu nhỏ đàn để quấn, giữ và căng dây khi lên dây.'
       },
       2: {
-        title: 'Bầu đàn',
-        desc: 'Chi tiết trang trí và hỗ trợ cộng hưởng gắn xuyên qua cần đàn, xưa làm từ quả bầu khô, nay thường tiện bằng gỗ.'
+        title: 'Ngựa đàn (con nhạn)',
+        desc: 'Đỡ dây trên mặt đàn; dịch chuyển để chỉnh cao độ; làm từ gỗ cứng, xương, nhựa hoặc đồng thau.'
       },
       3: {
-        title: 'Hộp đàn (thân đàn)',
-        desc: 'Khung gỗ dài đóng vai trò cộng hưởng và khuếch đại âm thanh, thường được chạm khắc hoặc khảm hoa văn tinh xảo.'
+        title: 'Hộp & mặt đàn',
+        desc: 'Thân gỗ cứng (cẩm lai, hương, trắc); mặt vòm gỗ ngô đồng mỏng (~0,05 cm) truyền âm, tạo vang; đáy có lỗ thoát âm.'
+      },
+      4: {
+        title: 'Cầu đàn',
+        desc: 'Thanh gỗ vòm ở đuôi đàn, có lỗ/chốt giữ dây cố định khi gảy.'
       }
     };
 
@@ -485,12 +532,63 @@
     const spinRig = document.querySelector('#spin-rig');
     const modelEl = document.querySelector('#drum-3d');
     const statusBadge = document.querySelector('#status-badge');
-    const instrumentHeader = document.querySelector('#instrument-header');
     const scanReticle = document.querySelector('#scan-reticle');
     const detailCard = document.querySelector('#detail-card');
     const detailTitle = document.querySelector('#detail-title');
     const detailDesc = document.querySelector('#detail-desc');
     const detailClose = document.querySelector('#detail-close');
+    const audioToggleBtn = document.querySelector('#audio-toggle-btn');
+
+    // Trình phát âm thanh dây đàn tranh
+    const stringAudio = new Audio(SOUND_URL);
+    stringAudio.preload = 'auto';
+
+    function updateAudioBtnUI() {
+      if (!markerVisible) {
+        audioToggleBtn.style.display = 'none';
+        audioToggleBtn.classList.remove('playing');
+        return;
+      }
+      audioToggleBtn.style.display = 'inline-flex';
+      if (!stringAudio.paused) {
+        audioToggleBtn.classList.add('playing');
+        audioToggleBtn.textContent = '❚❚ Dừng tiếng đàn';
+      } else {
+        audioToggleBtn.classList.remove('playing');
+        audioToggleBtn.textContent = '♪ Nghe dây đàn';
+      }
+    }
+
+    function playStringSound({ restart = true } = {}) {
+      if (restart) {
+        stringAudio.currentTime = 0;
+      }
+      stringAudio.play().then(() => {
+        updateAudioBtnUI();
+      }).catch((err) => {
+        console.warn('Không phát được âm thanh:', err);
+        statusBadge.textContent = 'Kiểm tra file âm thanh ./tranh.mp3';
+      });
+    }
+
+    function stopStringSound() {
+      stringAudio.pause();
+      stringAudio.currentTime = 0;
+      updateAudioBtnUI();
+    }
+
+    stringAudio.addEventListener('ended', updateAudioBtnUI);
+    stringAudio.addEventListener('pause', updateAudioBtnUI);
+    stringAudio.addEventListener('play', updateAudioBtnUI);
+
+    audioToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!stringAudio.paused) {
+        stopStringSound();
+      } else {
+        playStringSound({ restart: true });
+      }
+    });
 
     // Điều khiển màn hình hướng dẫn
     const guideOverlay = document.querySelector('#guide-overlay');
@@ -510,7 +608,7 @@
       isGuideOpen = true;
     });
 
-    const slots = [1, 2, 3].map((slot) => ({
+    const slots = [1, 2, 3, 4].map((slot) => ({
       slot,
       ptEl: document.querySelector(`#pt-${slot}`),
       btnEl: document.querySelector(`#hs-btn-${slot}`)
@@ -523,9 +621,9 @@
     let emergeProgress = 0;
     let isEmerging = false;
     const BASE_EMERGE_SCALE = 1.25;
-    const TARGET_Z = 0.02;
+    const TARGET_Z = 0.28;
 
-    // Hướng mặc định ban đầu: quay về hướng người xem
+    // Hướng mặc định ban đầu: mặt đàn quay về hướng người xem
     const INITIAL_ROT_X = 0;
     const INITIAL_ROT_Y = 0;
     const initialQuat = new THREE.Quaternion().setFromEuler(
@@ -537,11 +635,16 @@
       )
     );
 
-    // Xoay tự do 360 độ bằng quaternion (không khóa trục)
+    // Xoay tự do 360 độ bằng quaternion
     let isDragging = false;
     let hasUserInteracted = false;
     let lastX = 0;
     let lastY = 0;
+    let gestureStartX = 0;
+    let gestureStartY = 0;
+    let gestureMoved = 0;
+    const TAP_MOVE_THRESHOLD = 10;
+
     const targetQuat = new THREE.Quaternion().copy(initialQuat);
     const currentQuat = new THREE.Quaternion().copy(initialQuat);
     const rotAxisY = new THREE.Vector3(0, 1, 0);
@@ -557,7 +660,24 @@
     const MIN_ZOOM = 0.6;
     const MAX_ZOOM = 2.2;
 
-    // Làm mượt pose lên chính emergeRig (không ghi đè targetObj)
+    // Raycaster để phát hiện chạm vào dây đàn tranh
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+
+    function hitModelAtClientPoint(clientX, clientY) {
+      const cam = sceneEl && sceneEl.camera;
+      const meshRoot = modelEl && (modelEl.getObject3D('mesh') || modelEl.object3D);
+      if (!cam || !meshRoot || !modelLoaded) return false;
+
+      pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
+      pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
+
+      raycaster.setFromCamera(pointerNDC, cam);
+      const hits = raycaster.intersectObject(meshRoot, true);
+      return hits.length > 0;
+    }
+
+    // Làm mượt pose lên chính emergeRig
     const smoothPos = new THREE.Vector3();
     const smoothQuat = new THREE.Quaternion();
     const invTargetQuat = new THREE.Quaternion();
@@ -594,25 +714,15 @@
       if (!markerVisible) {
         statusBadge.textContent = 'Đang tìm ảnh mốc...';
         scanReticle.classList.remove('hidden');
-        instrumentHeader.classList.remove('active');
       } else {
         scanReticle.classList.add('hidden');
-        instrumentHeader.classList.add('active');
         if (!modelLoaded) {
           statusBadge.textContent = 'Đã nhận nền — đang tải 3D...';
         } else {
-          statusBadge.textContent = 'Kéo 1 ngón xoay 360° • Chụm 2 ngón zoom';
+          statusBadge.textContent = 'Chạm dây đàn nghe nhạc • Kéo xoay 360°';
         }
       }
-    }
-
-    function applyGlbSource(url) {
-      modelLoaded = false;
-      if (!url) {
-        statusBadge.textContent = 'Chưa cấu hình link file .glb';
-        return;
-      }
-      modelEl.setAttribute('gltf-model', url);
+      updateAudioBtnUI();
     }
 
     function resetPoseAndEmerge() {
@@ -628,7 +738,7 @@
       currentZoom = 1.0;
 
       emergeRig.setAttribute('visible', 'false');
-      emergeRig.object3D.position.set(0, 0, 0.005);
+      emergeRig.object3D.position.set(0, 0, 0.01);
       emergeRig.object3D.quaternion.identity();
       emergeRig.object3D.scale.set(0.01, 0.01, 0.01);
       spinRig.object3D.quaternion.copy(initialQuat);
@@ -642,12 +752,13 @@
     });
 
     modelEl.addEventListener('model-error', () => {
-      modelLoaded = false;
-      statusBadge.textContent = 'Lỗi tải file .glb của Đàn Bầu';
+      statusBadge.textContent = 'Lỗi tải file dantranh.glb';
     });
 
-    sceneEl.addEventListener('arError', () => {
-      statusBadge.textContent = 'Lỗi khởi tạo AR / kiểm tra targets.mind';
+    sceneEl.addEventListener('arError', (e) => {
+      const detail = e && e.detail ? (e.detail.error || JSON.stringify(e.detail)) : '';
+      console.error('MindAR arError:', detail);
+      statusBadge.textContent = detail ? `Lỗi khởi tạo AR: ${detail}` : 'Lỗi khởi tạo AR / kiểm tra camera & targets.mind';
     });
 
     targetEl.addEventListener('targetFound', () => {
@@ -662,6 +773,7 @@
       markerVisible = false;
       isDragging = false;
       isPinching = false;
+      stopStringSound();
       resetPoseAndEmerge();
       refreshStatus();
       slots.forEach(({ btnEl }) => {
@@ -689,11 +801,12 @@
 
     function onTouchStart(e) {
       if (!markerVisible || isGuideOpen) return;
-      if (e.target.closest('.hotspot-btn') || e.target.closest('#detail-card') || e.target.closest('#help-btn')) return;
+      if (e.target.closest('.hotspot-btn') || e.target.closest('#detail-card') || e.target.closest('#help-btn') || e.target.closest('#audio-toggle-btn')) return;
 
       if (e.touches.length === 2) {
         isPinching = true;
         isDragging = false;
+        gestureMoved = TAP_MOVE_THRESHOLD + 1;
         hasUserInteracted = true;
         initialPinchDist = getTouchDistance(e.touches);
       } else if (e.touches.length === 1 && !isPinching) {
@@ -701,6 +814,9 @@
         hasUserInteracted = true;
         lastX = e.touches[0].clientX;
         lastY = e.touches[0].clientY;
+        gestureStartX = lastX;
+        gestureStartY = lastY;
+        gestureMoved = 0;
       }
     }
 
@@ -719,6 +835,7 @@
         const y = e.touches[0].clientY;
         const dx = x - lastX;
         const dy = y - lastY;
+        gestureMoved = Math.max(gestureMoved, Math.hypot(x - gestureStartX, y - gestureStartY));
         lastX = x;
         lastY = y;
         applyDragQuaternion(dx, dy);
@@ -726,6 +843,15 @@
     }
 
     function onTouchEnd(e) {
+      if (!markerVisible || isGuideOpen) return;
+
+      if (!isPinching && isDragging && gestureMoved < TAP_MOVE_THRESHOLD && e.changedTouches.length > 0) {
+        const t = e.changedTouches[0];
+        if (hitModelAtClientPoint(t.clientX, t.clientY)) {
+          playStringSound({ restart: true });
+        }
+      }
+
       if (e.touches.length < 2) {
         isPinching = false;
       }
@@ -735,6 +861,9 @@
         isDragging = true;
         lastX = e.touches[0].clientX;
         lastY = e.touches[0].clientY;
+        gestureStartX = lastX;
+        gestureStartY = lastY;
+        gestureMoved = 0;
       }
     }
 
@@ -742,25 +871,35 @@
     document.addEventListener('touchmove', onTouchMove, { passive: true, capture: true });
     document.addEventListener('touchend', onTouchEnd, { passive: true, capture: true });
 
+    // Hỗ trợ click/kéo chuột trên máy tính
     document.addEventListener('mousedown', (e) => {
       if (!markerVisible || isGuideOpen || e.button !== 0) return;
-      if (e.target.closest('.hotspot-btn') || e.target.closest('#detail-card') || e.target.closest('#help-btn')) return;
+      if (e.target.closest('.hotspot-btn') || e.target.closest('#detail-card') || e.target.closest('#help-btn') || e.target.closest('#audio-toggle-btn')) return;
       isDragging = true;
       hasUserInteracted = true;
       lastX = e.clientX;
       lastY = e.clientY;
+      gestureStartX = lastX;
+      gestureStartY = lastY;
+      gestureMoved = 0;
     }, true);
 
     document.addEventListener('mousemove', (e) => {
       if (!isDragging || !markerVisible || isGuideOpen) return;
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
+      gestureMoved = Math.max(gestureMoved, Math.hypot(e.clientX - gestureStartX, e.clientY - gestureStartY));
       lastX = e.clientX;
       lastY = e.clientY;
       applyDragQuaternion(dx, dy);
     }, true);
 
-    document.addEventListener('mouseup', () => {
+    document.addEventListener('mouseup', (e) => {
+      if (isDragging && markerVisible && !isGuideOpen && gestureMoved < TAP_MOVE_THRESHOLD) {
+        if (hitModelAtClientPoint(e.clientX, e.clientY)) {
+          playStringSound({ restart: true });
+        }
+      }
       isDragging = false;
     }, true);
 
@@ -790,8 +929,6 @@
       document.querySelectorAll('.hotspot-btn').forEach((b) => b.classList.remove('active'));
     });
 
-    applyGlbSource(GLB_URL);
-
     let lastTime = performance.now();
 
     function updateLoop(now) {
@@ -808,7 +945,7 @@
         if (isEmerging) {
           emergeProgress = Math.min(1, emergeProgress + dt * 1.45);
           const eased = easeOutBack(emergeProgress);
-          zPos = 0.005 + Math.max(0, eased) * (TARGET_Z - 0.005);
+          zPos = 0.01 + Math.max(0, eased) * (TARGET_Z - 0.01);
           sVal = 0.01 + Math.max(0, eased) * (BASE_EMERGE_SCALE - 0.01);
           if (emergeProgress >= 1) {
             isEmerging = false;
